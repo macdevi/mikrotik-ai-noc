@@ -5,12 +5,23 @@
 <body><h2>AI NOC Mikrotik</h2>
 <input id="tok" type="password" placeholder="Token akses">
 <input id="kel" placeholder="Keluhan pelanggan (opsional)">
-<textarea id="log" placeholder="Tempel log di sini"></textarea>
-<button onclick="go('/api/analisis',{log:log.value,keluhan:kel.value})">Analisis log</button>
-<button onclick="go('/api/mikrotik/status',{})">Status router</button>
+<textarea id="logtxt" placeholder="Tempel log di sini"></textarea>
+<button id="b1">Analisis log</button>
+<button id="b2">Status router</button>
 <pre id="out"></pre>
 <script>
-async function go(u,b){out.textContent='Memproses...';
-const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Token':tok.value},body:JSON.stringify(b)});
-const j=await r.json();out.textContent=j.hasil||j.detail||JSON.stringify(j)}
+const $=id=>document.getElementById(id);
+async function go(u,b){
+  const out=$('out');out.textContent='Memproses...';
+  $('b1').disabled=$('b2').disabled=true;
+  try{
+    const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Token':$('tok').value},body:JSON.stringify(b)});
+    const t=await r.text();let j;
+    try{j=JSON.parse(t)}catch(e){j=null}
+    out.textContent=j?(j.hasil||j.detail||t):('Error '+r.status+': '+t.slice(0,300));
+  }catch(e){out.textContent='Gagal menghubungi server: '+e}
+  $('b1').disabled=$('b2').disabled=false;
+}
+$('b1').onclick=()=>go('/api/analisis',{log:$('logtxt').value,keluhan:$('kel').value});
+$('b2').onclick=()=>go('/api/mikrotik/status',{});
 </script></body></html>
